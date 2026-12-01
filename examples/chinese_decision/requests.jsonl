@@ -1,0 +1,3 @@
+{"state":"手术记录：腹腔镜下左侧输卵管切除，检查创面无活动性出血。","questions":{"side":{"type":"choice","instructions":"手术侧别是什么？","criteria":{"left":"左侧","right":"右侧","bilateral":"双侧"}},"approach":{"type":"choice","instructions":"记录的手术入路是什么？","criteria":{"laparoscopic":"腹腔镜","open":"开腹"}},"hemostasis":{"type":"noul","instructions":"是否记录止血情况？"}}}
+{"text":"腹腔镜下左侧输卵管切除，检查创面无活动性出血。","types":{"解剖部位":"人体组织或器官名称","手术操作":"实际实施的手术操作","侧别":"左侧、右侧或双侧"}}
+{"state":"患者诉咳嗽三天，无发热。","questions":{"fever":{"type":"noul","instructions":"患者是否记录发热？"},"cough":{"type":"noul","instructions":"患者是否记录咳嗽？"}},"types":{"症状":"文本中明确提及的症状","时间":"持续时间"}}

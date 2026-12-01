@@ -24,12 +24,14 @@ dependencies = [
 
 [project.scripts]
 flide = "flide.cli:main"
+flide-unified = "flide.unified.cli:main"
 
 [project.urls]
 Homepage = "https://flide.org"
 Repository = "https://github.com/OmniJev/Flide"
 
 [project.entry-points."flide.formats"]
+chinese_decision = "flide.unified.format:ChineseDecisionFormat"
 onejev = "flide_onejev:OneJev"
 open_jev = "flide_open_jev:OpenJev"
 intern_decision = "flide_intern_decision:InternDecision"
