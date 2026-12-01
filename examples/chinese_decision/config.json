@@ -1,0 +1,14 @@
+{
+  "model": "./models/chinese-decision-unified-4b",
+  "name": "chinese-decision-unified-4b",
+  "backend": "auto",
+  "device_id": 0,
+  "dtype": "bfloat16",
+  "host": "127.0.0.1",
+  "port": 8000,
+  "max_questions": 64,
+  "max_types": 64,
+  "max_extraction_length": 4096,
+  "max_request_tokens": 65536,
+  "span_chunk": 512
+}
