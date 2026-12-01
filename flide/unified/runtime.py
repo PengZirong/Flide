@@ -70,6 +70,7 @@ class UnifiedRuntime:
             backbone_options={"quantize": quantize} if quantize else {},
             limits=self.limits)
         self.family = self.engine.format
+        self.config = self.family.config
         self.can_extract = self.family.config.can_extract and self.family.span_head is not None
 
     def predict(self, request):
@@ -106,6 +107,7 @@ class ReferenceRuntime:
         self.target, self.limits = target, limits or Limits()
         self.pipe = DecisionPipeline.from_pretrained(model, device=target.device,
             dtype=getattr(torch, dtype) if dtype else None)
+        self.config = self.pipe.model.config
         self.can_extract = self.pipe.can_extract
         self.pipe.processor.max_extraction_length = self.limits.max_extraction_length
 

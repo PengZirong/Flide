@@ -62,7 +62,13 @@ On MLX replace cuda:0 with mlx; on ROCm retain cuda:0 (PyTorch device namespace)
 ## Native API
 
 GET /health: backend, device, name, extraction capability.
-POST /v1/unified: native Chinese Decision task response.
+POST /v1/unified: native Chinese Decision Python Pipeline response.
+For existing Chinese Decision HTTP clients, POST /v1/predict, /v1/decide and
+/v1/extract return the original typed answer layout, using the source build_answer
+function. GET /v1/info reports model configuration and admission limits.
+These are compatibility routes, not the full original server: batch/tournament/compile,
+training status, debug logits and server statistics are not implemented. Existing
+Flide /v1/systemone remains available via flide serve.
 
     curl -s http://127.0.0.1:8000/v1/unified -H 'Content-Type: application/json' \
       -d '{"state":"左侧输卵管切除，创面无活动性出血。","questions":{"side":{"type":"noul","instructions":"是否明确记录左侧？"}},"types":{"解剖部位":"人体组织器官","手术操作":"手术操作"}}'
@@ -93,6 +99,7 @@ none_shift, optional decision_shift, overlap resolution and source rounding.
 ## Validation
 
     python -m pytest -q tests/test_chinese_decision_unified.py
+    python examples/chinese_decision/check_tokens.py --model models/chinese-decision-unified-4b
     python examples/chinese_decision/bench.py \
       --reference http://127.0.0.1:8001 --candidate http://127.0.0.1:8000 \
       --requests examples/chinese_decision/requests.jsonl

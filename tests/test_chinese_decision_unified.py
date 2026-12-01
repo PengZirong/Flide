@@ -87,3 +87,71 @@ def test_original_span_head_chunk_equivalence():
 
 
 # SPDX-License-Identifier: Apache-2.0
+
+
+def test_backend_resolution(monkeypatch):
+    import torch
+    from flide.unified import runtime
+    monkeypatch.setattr(runtime.sys, "platform", "linux")
+    monkeypatch.setattr(torch.cuda, "is_available", lambda: True)
+    monkeypatch.setattr(torch.cuda, "device_count", lambda: 2)
+    monkeypatch.setattr(torch.version, "hip", "7.2")
+    assert runtime.resolve_target("auto", 1) == runtime.Target("rocm", "cuda:1")
+    with pytest.raises(RuntimeError, match="installed PyTorch"):
+        runtime.resolve_target("cuda")
+    monkeypatch.setattr(torch.version, "hip", None)
+    assert runtime.resolve_target("auto") == runtime.Target("cuda", "cuda:0")
+    with pytest.raises(RuntimeError):
+        runtime.resolve_target("rocm")
+
+
+def test_native_joint_dispatch():
+    from flide.unified.runtime import UnifiedRuntime
+    from flide.formats import Plan, Read
+    class Family:
+        def decision_plan(self, state, questions):
+            return Plan([], [[11, 12]], (Read("letters"),))
+        def extraction_plan(self, text, types):
+            return Plan([], [[21, 22]], (Read("span_hidden", positions=(-2, -1)),))
+        def decision_answers(self, plan, outputs):
+            assert outputs == "decision"
+            return {"q": {"false": 0.2, "true": 0.8}}
+        def extraction_answers(self, plan, outputs, threshold):
+            assert outputs == "extract" and threshold == 0.3
+            return [{"text": "左侧", "start": 0, "end": 2, "label": "side", "score": 0.9}]
+    class Engine:
+        def run_plans(self, plans):
+            assert len(plans) == 2
+            assert plans[0].suffixes == [[11, 12]] and plans[1].suffixes == [[21, 22]]
+            return ["decision", "extract"], {}
+    runtime = object.__new__(UnifiedRuntime)
+    runtime.limits, runtime.family, runtime.engine = Limits(), Family(), Engine()
+    out = runtime.predict({"text": "左侧", "question": {"type": "noul", "instructions": "左侧?"},
+                           "types": ["side"], "threshold": 0.3})
+    assert out["task"] == "decision+extraction" and out["answers"]["q"]["true"] == 0.8
+    assert out["entities"][0]["text"] == "左侧"
+
+
+def test_original_http_compatibility():
+    pytest.importorskip("decision")
+    from fastapi.testclient import TestClient
+    from flide.unified.server import create_app
+    class Runtime:
+        target = SimpleNamespace(backend="reference", device="cpu")
+        can_extract = True
+        limits = Limits()
+        config = SimpleNamespace(temperature=1.1, prompt_version="hmm-zh-v1", max_length=16384, max_options=26)
+        def predict(self, request):
+            data = normalize_request(request, self.limits)
+            return task_result({"q": {"false": 0.2, "true": 0.8}} if "questions" in data else None,
+                               [] if "types" in data else None)
+    client = TestClient(create_app(Runtime(), "model"))
+    req = {"text": "左侧", "question": {"type": "noul", "instructions": "左侧?"}, "types": ["side"]}
+    response = client.post("/v1/predict", json=req)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["model"] == "model" and data["text"] == "左侧"
+    assert data["answers"]["q"]["noul"] == 0.8 and data["entities"] == []
+    assert client.post("/v1/decide", json=req).json()["task"] == "decision"
+    assert client.post("/v1/extract", json=req).json()["task"] == "extraction"
+    assert client.get("/v1/info").json()["can_extract"] is True
